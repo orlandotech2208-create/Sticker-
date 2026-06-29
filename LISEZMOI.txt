@@ -1,0 +1,38 @@
+O-TECH STIKÈ — LISEZ-MOI
+=========================
+
+FICHIERS
+--------
+- index.html          -> le site public
+- db.js                -> base de données (IndexedDB), partagée par les 2 pages
+- stickers-seed.js      -> données de départ (12 stickers), utilisées une seule fois
+- jesyon-stiker.html    -> page privée pour ajouter/retirer des stickers
+
+OUVRIR LE SITE
+--------------
+Mettez les 4 fichiers dans le même dossier.
+Le plus fiable : lancez un petit serveur local (Termux) :
+  python3 -m http.server 8080
+puis ouvrez http://localhost:8080
+
+(Ouvrir index.html directement, en double-cliquant, fonctionne aussi
+dans la plupart des cas, mais le serveur local garantit que la base
+de données fonctionne bien entre les deux pages.)
+
+AJOUTER UN STICKER
+-------------------
+Ouvrez jesyon-stiker.html (même dossier, même serveur).
+Choisissez l'image, donnez un nom, un pack, ajustez le fond si besoin,
+puis "Enregistrer". C'est immédiatement dans la base — index.html le
+verra au prochain chargement, sans rien copier à la main.
+
+Pour que vos VISITEURS (sur d'autres appareils) voient aussi l'ajout,
+cliquez "Exporter pour Publier" et remplacez stickers-seed.js avant de
+republier le site — la base IndexedDB est locale à chaque appareil, le
+fichier seed est ce qui se partage à tout le monde.
+
+WHATSAPP
+--------
+WhatsApp exige qu'une app (pas un site) ajoute les stickers. Les images
+sont déjà au bon format (512×512, webp, <100KB) pour n'importe quelle
+app "Sticker Maker".
