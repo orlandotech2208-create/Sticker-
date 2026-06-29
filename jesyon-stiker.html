@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestion des Stickers — O-TECH STIKÈ</title>
+<style>
+  :root{
+    --bg:#07090a; --panel:#0e1512; --panel-2:#121a16; --border:#1d2b22; --border-soft:#162019;
+    --green:#39e07a; --green-dim:#1f8a4c; --green-deep:#10301c;
+    --text:#eaf5ee; --text-dim:#8da394; --text-faint:#56655c;
+    --mono:'JetBrains Mono', monospace; --display:'Space Grotesk', sans-serif; --body:'Inter', sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--bg); color:var(--text); font-family:var(--body); padding-bottom:60px;}
+  .wrap{max-width:760px; margin:0 auto; padding:0 18px;}
+  header.top{padding:26px 0 18px; border-bottom:1px solid var(--border-soft); margin-bottom:28px;}
+  header.top h1{font-family:var(--display); font-size:22px; margin:0 0 6px;}
+  header.top p{margin:0; color:var(--text-dim); font-size:13.5px;}
+  header.top .tag{font-family:var(--mono); font-size:11px; color:var(--green); letter-spacing:.08em;}
+
+  h2.sec{font-family:var(--display); font-size:18px; margin:36px 0 14px;}
+  .panel{background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:18px;}
+
+  label{display:block; font-family:var(--mono); font-size:12px; color:var(--text-dim); margin:14px 0 6px;}
+  label:first-child{margin-top:0;}
+  input[type=text], select{width:100%; background:var(--panel-2); border:1px solid var(--border); color:var(--text); padding:11px 12px; border-radius:8px; font-size:14px; font-family:var(--body);}
+  input[type=file]{width:100%; background:var(--panel-2); border:1px solid var(--border); color:var(--text-dim); padding:10px; border-radius:8px; font-size:13px;}
+  input[type=range]{width:100%;}
+  .toggle{display:flex; gap:10px;}
+  .toggle button{flex:1; padding:10px; border-radius:8px; border:1px solid var(--border); background:var(--panel-2); color:var(--text-dim); font-family:var(--mono); font-size:12px;}
+  .toggle button.active{border-color:var(--green); color:var(--green); background:var(--green-deep);}
+
+  .preview-row{display:flex; gap:18px; align-items:flex-start; margin-top:18px; flex-wrap:wrap;}
+  .preview-box{width:180px; height:180px; background:repeating-conic-gradient(#1a1f1c 0% 25%, #11150f 0% 50%) 0 0/20px 20px; border:1px solid var(--border); border-radius:10px; display:flex; align-items:center; justify-content:center; overflow:hidden;}
+  .preview-box canvas{max-width:100%; max-height:100%;}
+  .preview-info{flex:1; min-width:160px; font-family:var(--mono); font-size:12px; color:var(--text-dim); line-height:1.7;}
+  .preview-info b{color:var(--text);}
+
+  .btn{font-family:var(--mono); font-size:13px; padding:12px 18px; border-radius:8px; border:1px solid transparent; cursor:pointer; margin-top:16px;}
+  .btn-solid{background:var(--green); color:#06150b; font-weight:600;}
+  .btn-outline{background:transparent; color:var(--text); border-color:var(--border);}
+  .btn-outline:hover{border-color:var(--green); color:var(--green);}
+  .btn[disabled]{opacity:.4; cursor:not-allowed;}
+
+  .list{display:flex; flex-direction:column; gap:8px; margin-top:10px;}
+  .item{display:flex; align-items:center; gap:12px; background:var(--panel-2); border:1px solid var(--border); border-radius:9px; padding:8px 10px;}
+  .item img{width:40px; height:40px; object-fit:contain; border-radius:6px; background:var(--bg); flex-shrink:0;}
+  .item .name{flex:1; font-size:13.5px;}
+  .item .pack-label{font-family:var(--mono); font-size:11px; color:var(--text-faint);}
+  .item button{background:none; border:none; color:#e2545a; font-size:13px; font-family:var(--mono); cursor:pointer; padding:6px;}
+
+  .export-box{margin-top:40px; padding:20px; border:1px dashed var(--green-dim); border-radius:12px; background:var(--green-deep);}
+  .export-box p{margin:0 0 12px; font-size:13.5px; color:var(--text-dim);}
+  .status{margin-top:10px; font-family:var(--mono); font-size:12px; color:var(--green); min-height:16px;}
+  .empty{color:var(--text-faint); font-size:13px; font-family:var(--mono); padding:14px 0;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="tag">GESTION — PRIVÉ</div>
+    <h1>Ajouter et gérer les stickers</h1>
+    <p>Page privée, pas liée depuis le site public. Tout se passe dans le navigateur — pas de serveur, pas de Node.</p>
+  </header>
+
+  <h2 class="sec">Stickers actuels (<span id="count-current">0</span>)</h2>
+  <div class="panel">
+    <div class="list" id="current-list"></div>
+    <div class="empty" id="empty-msg" style="display:none;">Aucun sticker.</div>
+  </div>
+
+  <h2 class="sec">Ajouter un sticker</h2>
+  <div class="panel">
+    <label for="file-input">Image</label>
+    <input type="file" id="file-input" accept="image/*">
+
+    <label for="name-input">Nom du sticker</label>
+    <input type="text" id="name-input" placeholder="Nom du sticker...">
+
+    <label for="pack-select">Pack</label>
+    <select id="pack-select"></select>
+    <div id="new-pack-row" style="display:none; margin-top:10px;">
+      <input type="text" id="new-pack-name" placeholder="Nom du nouveau pack">
+    </div>
+
+    <label>Fond de l'image</label>
+    <div class="toggle">
+      <button type="button" id="mode-fill" class="active">Plein cadre (photo)</button>
+      <button type="button" id="mode-transparent">Retirer le fond (couleur unie)</button>
+    </div>
+    <div id="tolerance-row" style="display:none;">
+      <label for="tolerance">Sensibilité</label>
+      <input type="range" id="tolerance" min="10" max="80" value="30">
+    </div>
+
+    <div class="preview-row">
+      <div class="preview-box"><canvas id="preview-canvas" width="180" height="180"></canvas></div>
+      <div class="preview-info" id="preview-info">Choisissez une image pour voir l'aperçu.</div>
+    </div>
+
+    <button class="btn btn-solid" id="save-btn" disabled>Enregistrer le Sticker</button>
+    <div class="status" id="save-status"></div>
+  </div>
+
+  <div class="export-box">
+    <p>Pour publier les changements sur le site (les nouveaux visiteurs verront les ajouts), exportez puis remplacez <code>stickers-seed.js</code>.</p>
+    <button class="btn btn-outline" id="export-btn">Exporter pour Publier</button>
+    <div class="status" id="export-status"></div>
+  </div>
+</div>
+
+<script src="db.js"></script>
+<script src="stickers-seed.js"></script>
+<script>
+let currentPacks = [];
+let currentStickers = [];
+let sourceCanvas = null;
+let currentCanvas512 = null;
+let mode = 'fill';
+
+function slugify(str){
+  return (str || '').toString().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'') || 'sticker';
+}
+function uniqueKey(base, list, field){
+  let key = base, n = 2;
+  const taken = new Set(list.map(x => x[field]));
+  while (taken.has(key)) { key = base + '-' + n; n++; }
+  return key;
+}
+
+async function loadFromDB(){
+  await stikeDB.seedIfEmpty(window.SEED_PACKS, window.SEED_STICKERS);
+  currentPacks = await stikeDB.getAllPacks();
+  currentStickers = await stikeDB.getAllStickers();
+  renderCurrentList();
+  renderPackSelect();
+}
+
+function renderCurrentList(){
+  const list = document.getElementById('current-list');
+  const empty = document.getElementById('empty-msg');
+  list.innerHTML = '';
+  document.getElementById('count-current').textContent = currentStickers.length;
+  empty.style.display = currentStickers.length ? 'none' : 'block';
+  currentStickers.forEach((s) => {
+    const row = document.createElement('div');
+    row.className = 'item';
+    const img = document.createElement('img');
+    img.src = s.data; img.alt = s.name;
+    const name = document.createElement('span');
+    name.className = 'name'; name.textContent = s.name;
+    const packLabel = document.createElement('span');
+    packLabel.className = 'pack-label';
+    const pack = currentPacks.find(p => p.id === s.pack);
+    packLabel.textContent = pack ? pack.name : 'Seul';
+    const del = document.createElement('button');
+    del.textContent = 'Retirer';
+    del.addEventListener('click', async () => {
+      if (confirm('Retirer "' + s.name + '" définitivement ?')) {
+        await stikeDB.deleteSticker(s.key);
+        currentStickers = currentStickers.filter(x => x.key !== s.key);
+        renderCurrentList();
+      }
+    });
+    row.appendChild(img); row.appendChild(name); row.appendChild(packLabel); row.appendChild(del);
+    list.appendChild(row);
+  });
+}
+
+function renderPackSelect(){
+  const sel = document.getElementById('pack-select');
+  sel.innerHTML = '';
+  const noneOpt = document.createElement('option');
+  noneOpt.value = ''; noneOpt.textContent = 'Aucun pack (sticker seul)';
+  sel.appendChild(noneOpt);
+  currentPacks.slice().sort((a,b)=>a.number-b.number).forEach(p => {
+    const opt = document.createElement('option');
+    opt.value = p.id; opt.textContent = 'PACK ' + String(p.number).padStart(2,'0') + ' — ' + p.name;
+    sel.appendChild(opt);
+  });
+  const newOpt = document.createElement('option');
+  newOpt.value = '__new__'; newOpt.textContent = '+ Créer un nouveau pack...';
+  sel.appendChild(newOpt);
+}
+document.getElementById('pack-select').addEventListener('change', (e) => {
+  document.getElementById('new-pack-row').style.display = e.target.value === '__new__' ? 'block' : 'none';
+});
+
+// ---- suppression de fond (même algorithme éprouvé, porté en JS) ----
+function removeFlatBackground(width, height, data, tolerance, erodeIters){
+  const w = width, h = height;
+  let rs=0,gs=0,bs=0,cnt=0;
+  for (let x=0;x<w;x++){ for (const y of [0,h-1]){ const i=(y*w+x)*4; rs+=data[i];gs+=data[i+1];bs+=data[i+2];cnt++; } }
+  for (let y=0;y<h;y++){ for (const x of [0,w-1]){ const i=(y*w+x)*4; rs+=data[i];gs+=data[i+1];bs+=data[i+2];cnt++; } }
+  const br=rs/cnt, bgc=gs/cnt, bb=bs/cnt;
+  const candidate = new Uint8Array(w*h);
+  for (let p=0;p<w*h;p++){
+    const i=p*4;
+    const dr=data[i]-br, dg=data[i+1]-bgc, db=data[i+2]-bb;
+    candidate[p] = (Math.sqrt(dr*dr+dg*dg+db*db) < tolerance) ? 1 : 0;
+  }
+  function erode(mask){
+    const out = new Uint8Array(w*h);
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+      const p=y*w+x;
+      if (!mask[p]) { out[p]=0; continue; }
+      const up = y===0?1:mask[p-w], down = y===h-1?1:mask[p+w];
+      const left = x===0?1:mask[p-1], right = x===w-1?1:mask[p+1];
+      out[p] = (up&&down&&left&&right)?1:0;
+    }
+    return out;
+  }
+  function dilate(mask){
+    const out = new Uint8Array(w*h);
+    for (let y=0;y<h;y++) for (let x=0;x<w;x++){
+      const p=y*w+x;
+      if (mask[p]) { out[p]=1; continue; }
+      const up = y>0&&mask[p-w], down = y<h-1&&mask[p+w];
+      const left = x>0&&mask[p-1], right = x<w-1&&mask[p+1];
+      out[p] = (up||down||left||right)?1:0;
+    }
+    return out;
+  }
+  let eroded = candidate;
+  for (let k=0;k<erodeIters;k++) eroded = erode(eroded);
+  const visited = new Uint8Array(w*h);
+  const queue = [];
+  for (let x=0;x<w;x++){ for (const y of [0,h-1]){ const p=y*w+x; if (eroded[p] && !visited[p]) { visited[p]=1; queue.push(p);} } }
+  for (let y=0;y<h;y++){ for (const x of [0,w-1]){ const p=y*w+x; if (eroded[p] && !visited[p]) { visited[p]=1; queue.push(p);} } }
+  let qi=0;
+  while (qi<queue.length){
+    const p=queue[qi++]; const x=p%w, y=(p-x)/w;
+    const neigh=[]; if(x>0)neigh.push(p-1); if(x<w-1)neigh.push(p+1); if(y>0)neigh.push(p-w); if(y<h-1)neigh.push(p+w);
+    for (const np of neigh) if (eroded[np] && !visited[np]) { visited[np]=1; queue.push(np); }
+  }
+  let bgRegion = visited;
+  for (let k=0;k<erodeIters;k++) bgRegion = dilate(bgRegion);
+  for (let p=0;p<w*h;p++) bgRegion[p] = (bgRegion[p] && candidate[p]) ? 1 : 0;
+  for (let p=0;p<w*h;p++) if (bgRegion[p]) data[p*4+3] = 0;
+  const alpha = new Uint8ClampedArray(w*h);
+  for (let p=0;p<w*h;p++) alpha[p] = data[p*4+3];
+  for (let y=0;y<h;y++){
+    for (let x=0;x<w;x++){
+      let sum=0,c=0;
+      for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++){
+        const ny=y+dy, nx=x+dx;
+        if (ny>=0&&ny<h&&nx>=0&&nx<w){ sum+=alpha[ny*w+nx]; c++; }
+      }
+      data[(y*w+x)*4+3] = Math.round(sum/c);
+    }
+  }
+}
+
+function fitPadCanvas(srcCanvas, size){
+  const ratio = Math.min(size/srcCanvas.width, size/srcCanvas.height);
+  const newW = Math.max(1, Math.round(srcCanvas.width*ratio));
+  const newH = Math.max(1, Math.round(srcCanvas.height*ratio));
+  const out = document.createElement('canvas');
+  out.width = size; out.height = size;
+  const ctx = out.getContext('2d');
+  ctx.clearRect(0,0,size,size);
+  ctx.drawImage(srcCanvas, (size-newW)/2, (size-newH)/2, newW, newH);
+  return out;
+}
+function cropFillCanvas(srcCanvas, size){
+  const s = Math.min(srcCanvas.width, srcCanvas.height);
+  const sx = (srcCanvas.width - s)/2, sy = (srcCanvas.height - s)/2;
+  const out = document.createElement('canvas');
+  out.width = size; out.height = size;
+  const ctx = out.getContext('2d');
+  ctx.drawImage(srcCanvas, sx, sy, s, s, 0, 0, size, size);
+  return out;
+}
+
+function reprocessAndPreview(){
+  if (!sourceCanvas) return;
+  if (mode === 'transparent') {
+    const w = sourceCanvas.width, h = sourceCanvas.height;
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(sourceCanvas, 0, 0);
+    const imgData = tctx.getImageData(0,0,w,h);
+    const tol = parseInt(document.getElementById('tolerance').value, 10);
+    removeFlatBackground(w, h, imgData.data, tol, 2);
+    tctx.putImageData(imgData, 0, 0);
+    currentCanvas512 = fitPadCanvas(tmp, 512);
+  } else {
+    currentCanvas512 = cropFillCanvas(sourceCanvas, 512);
+  }
+  const pctx = document.getElementById('preview-canvas').getContext('2d');
+  pctx.clearRect(0,0,180,180);
+  pctx.drawImage(currentCanvas512, 0, 0, 180, 180);
+  document.getElementById('save-btn').disabled = false;
+}
+
+document.getElementById('mode-fill').addEventListener('click', () => {
+  mode = 'fill';
+  document.getElementById('mode-fill').classList.add('active');
+  document.getElementById('mode-transparent').classList.remove('active');
+  document.getElementById('tolerance-row').style.display = 'none';
+  reprocessAndPreview();
+});
+document.getElementById('mode-transparent').addEventListener('click', () => {
+  mode = 'transparent';
+  document.getElementById('mode-transparent').classList.add('active');
+  document.getElementById('mode-fill').classList.remove('active');
+  document.getElementById('tolerance-row').style.display = 'block';
+  reprocessAndPreview();
+});
+document.getElementById('tolerance').addEventListener('input', reprocessAndPreview);
+
+document.getElementById('file-input').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    sourceCanvas = document.createElement('canvas');
+    sourceCanvas.width = img.naturalWidth;
+    sourceCanvas.height = img.naturalHeight;
+    sourceCanvas.getContext('2d').drawImage(img, 0, 0);
+    document.getElementById('preview-info').innerHTML =
+      'Résolution : <b>' + img.naturalWidth + ' × ' + img.naturalHeight + '</b><br>Sortie : 512×512 (webp, &lt;100KB).';
+    reprocessAndPreview();
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+function canvasToWebpUnder100KB(canvas){
+  return new Promise((resolve) => {
+    const qualities = [0.9,0.85,0.8,0.75,0.7,0.65,0.6,0.55,0.5,0.45,0.4];
+    let i = 0;
+    function tryNext(){
+      const q = qualities[Math.min(i, qualities.length-1)];
+      canvas.toBlob((blob) => {
+        if (!blob) { resolve(null); return; }
+        if (blob.size <= 100*1024 || i >= qualities.length-1) resolve(blob);
+        else { i++; tryNext(); }
+      }, 'image/webp', q);
+    }
+    tryNext();
+  });
+}
+function blobToDataURL(blob){
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+document.getElementById('save-btn').addEventListener('click', async () => {
+  if (!currentCanvas512) return;
+  const nameInput = document.getElementById('name-input');
+  const name = nameInput.value.trim() || 'Sans nom';
+  const packSelect = document.getElementById('pack-select');
+  let packId = packSelect.value || null;
+
+  if (packId === '__new__') {
+    const newName = document.getElementById('new-pack-name').value.trim();
+    if (!newName) { alert('Indiquez un nom pour le nouveau pack.'); return; }
+    const newId = uniqueKey(slugify(newName) + '-pak', currentPacks, 'id');
+    const nextNumber = (currentPacks.reduce((m,p)=>Math.max(m,p.number),0) || 0) + 1;
+    const newPack = { id: newId, name: newName, number: nextNumber };
+    await stikeDB.putPack(newPack);
+    currentPacks.push(newPack);
+    packId = newId;
+  }
+
+  document.getElementById('save-btn').disabled = true;
+  document.getElementById('save-status').textContent = 'Conversion...';
+
+  const blob = await canvasToWebpUnder100KB(currentCanvas512);
+  if (!blob) { document.getElementById('save-status').textContent = 'Erreur de conversion.'; document.getElementById('save-btn').disabled = false; return; }
+  const dataUrl = await blobToDataURL(blob);
+  const key = uniqueKey(slugify(name), currentStickers, 'key');
+  const sticker = { key, name, pack: packId, data: dataUrl };
+
+  await stikeDB.putSticker(sticker);
+  currentStickers.push(sticker);
+
+  document.getElementById('save-status').textContent = 'Enregistré (' + Math.round(blob.size/1024) + 'KB) — visible immédiatement sur index.html.';
+  renderCurrentList();
+  renderPackSelect();
+
+  nameInput.value = '';
+  document.getElementById('file-input').value = '';
+  document.getElementById('new-pack-name').value = '';
+  document.getElementById('new-pack-row').style.display = 'none';
+  sourceCanvas = null; currentCanvas512 = null;
+  document.getElementById('preview-canvas').getContext('2d').clearRect(0,0,180,180);
+  document.getElementById('preview-info').textContent = "Choisissez une image pour voir l'aperçu.";
+  document.getElementById('save-btn').disabled = true;
+});
+
+document.getElementById('export-btn').addEventListener('click', () => {
+  const lines = [];
+  lines.push('// stickers-seed.js');
+  lines.push('// Régénéré depuis la base de données par jesyon-stiker.html.');
+  lines.push('');
+  lines.push('const SEED_PACKS = ' + JSON.stringify(currentPacks, null, 2) + ';');
+  lines.push('');
+  lines.push('const SEED_STICKERS = [');
+  currentStickers.forEach(s => { lines.push('  ' + JSON.stringify(s) + ','); });
+  lines.push('];');
+  const content = lines.join('\n');
+
+  const blob = new Blob([content], { type: 'text/javascript' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'stickers-seed.js';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+
+  document.getElementById('export-status').textContent = 'Téléchargé — remplacez stickers-seed.js puis republiez.';
+});
+
+loadFromDB();
+</script>
+</body>
+</html>
